@@ -19,9 +19,10 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 	int level;
 	ArrayList<Fish> fishes=new ArrayList<>();
 	Fish player;
-	JFrame frame;
-	Timer timer;
+	JFrame frame=new JFrame("Small Fish");
+	Timer timer=new Timer(1000/60,null);
 	boolean gamePause=false;
+	boolean autoRestart=false;
 
 	public Game(int level,int score){
 		this.fishSpeed=1+fishSpeedIncrement*level;
@@ -41,7 +42,7 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 		player.draw(g);
 
 		g.setFont(new Font("Free Sans",0,48));
-		g.drawString(String.format("Score: %d",score),frame.getWidth()-350,100);
+		g.drawString(String.format("Score: %d",score),frame.getWidth()-String.valueOf(score).length()*75,100);
 		g.drawString(formatTime(),frame.getWidth()/2-50,100);
 		g.drawString(String.format("Level: %d",level),100,100);
 		g.drawString(String.format("Fish Count: %d",fishCount),frame.getWidth()/2-75,frame.getHeight()-100);
@@ -61,7 +62,7 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 		gamePause=false;
 		counter=0;
 		ticks=0;
-		frame=new JFrame();
+//		frame=new JFrame();
 		Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
 		frame.setSize(screen.width, screen.height);
 		frame.add(this);
@@ -125,13 +126,23 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 
 	}
 
-	public void endGame(){
+	public void die(){
 		pauseGame();
 		Sound.play(Sound.SoundType.death);
+		if (autoRestart){
+			try {
+				Thread.sleep(750);
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+
+			start();
+			return;
+		}
 		JDialog dialog=new JDialog(frame,"dialog",false);
 		dialog.setVisible(true);
 		dialog.setTitle("You got eaten!");
-		dialog.setSize(new Dimension(400,300));
+		dialog.setSize(new Dimension(500,350));
 		dialog.setLocationRelativeTo(frame);
 		dialog.setLocation(new Point(frame.getWidth()/2-dialog.getWidth()/2,frame.getHeight()/2-dialog.getHeight()/2));
 		JPanel main=new JPanel();
@@ -141,16 +152,18 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 		label.setFont(new Font("Free Sans",0,32));
 		top.add(label);
 		main.add(top);
-		JPanel bottom=new JPanel(new GridLayout(1,2));
-		JButton yes=new JButton("yes"),no=new JButton("no (quit)");
+		JPanel bottom=new JPanel(new GridLayout(1,3));
+		JButton yes=new JButton("yes"),no=new JButton("no (quit)"),autoRestartButton=new JButton("<html>Yes, and enable auto-restart (don't show this again)</html>");
 		yes.setFont(new Font("Free Sans",0,18));
 		no.setFont(new Font("Free Sans",0,18));
 		yes.setBackground(Color.GREEN);
 		no.setBackground(Color.RED);
+		autoRestartButton.setFont(new Font("Free Sans",0,18));
+		autoRestartButton.setBackground(Color.YELLOW);
 
 		yes.addActionListener(e->{
 			dialog.dispose();
-			frame.dispose();
+
 			start();
 		});
 
@@ -159,8 +172,16 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 			frame.dispose();
 		});
 
+		autoRestartButton.addActionListener(e->{
+			dialog.dispose();
+
+			autoRestart=true;
+			start();
+		});
+
 		bottom.add(yes);
 		bottom.add(no);
+		bottom.add(autoRestartButton);
 		main.add(bottom);
 		dialog.add(main);
 	}
@@ -171,7 +192,7 @@ public class Game extends JPanel implements MouseMotionListener, KeyListener {
 			Fish cur=fishes.get(i);
 			if (playerIntersects(cur)){
 				if (cur.size>player.size){
-					endGame();
+					die();
 					return;
 
 				}

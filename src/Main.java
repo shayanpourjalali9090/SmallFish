@@ -47,7 +47,5 @@ public class Main {
 		Game game=new Game(level,score);
 		game.start();
 
-
-
 	}
 }
